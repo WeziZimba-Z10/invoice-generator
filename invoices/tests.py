@@ -147,6 +147,27 @@ class InvoicePageTests(InvoiceTestCase):
         self.assertEqual(response["Content-Type"], "application/pdf")
         self.assertTrue(response.content.startswith(b"%PDF"))
 
+    def test_pdf_handles_very_long_address(self):
+        self.customer.address = "Line\n" * 400
+        self.customer.save()
+        invoice = self.make_invoice()
+        response = self.client.get(reverse("invoice_pdf", args=[invoice.pk]))
+        self.assertEqual(response.status_code, 200)
+
+    def test_line_items_of_other_users_cannot_be_edited(self):
+        invoice = self.make_invoice()
+        item = invoice.items.get()
+        self.user = User.objects.create_user("other")
+        self.customer = Client.objects.create(owner=self.user, name="Other")
+        own = self.make_invoice()
+        self.client.force_login(self.user)
+        data = self.form_data() | item_data(("Changed", "1", "1"), initial=1)
+        data["items-0-id"] = item.pk
+        self.client.post(reverse("invoice_update", args=[own.pk]), data)
+        item.refresh_from_db()
+        self.assertEqual(item.description, "Design")
+        self.assertEqual(item.invoice, invoice)
+
     def test_delete(self):
         invoice = self.make_invoice()
         self.client.post(reverse("invoice_delete", args=[invoice.pk]))

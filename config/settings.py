@@ -56,6 +56,8 @@ if env_bool("DJANGO_HTTPS", not DEBUG):
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # Browsers remember to use HTTPS for this site for 30 days.
+    SECURE_HSTS_SECONDS = 30 * 24 * 60 * 60
 
 
 # Application definition

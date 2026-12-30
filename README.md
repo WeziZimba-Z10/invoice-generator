@@ -111,6 +111,8 @@ Without `EMAIL_HOST`, emails are printed to the terminal in development, and the
 2. Approve the web service and database it lists. The secret key is generated for you.
 3. To turn on emailing, add the email variables above to the web service.
 
+For a public demo, leave emailing off: anyone can register, and any user can send email to any address through your mail account.
+
 Check Render's current free plan limits first: free databases expire, and free services may block SMTP ports. Database migrations run each time the app starts.
 
 ## Project structure

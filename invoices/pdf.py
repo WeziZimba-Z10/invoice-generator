@@ -61,6 +61,8 @@ def build_document_pdf(document, kind, end_label, end_date):
             ]
         ],
         colWidths=[85 * mm, 85 * mm],
+        # Let a very long address continue on the next page instead of failing.
+        splitInRow=1,
     )
     parties.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
     story.append(parties)
