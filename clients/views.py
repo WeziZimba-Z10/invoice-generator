@@ -53,8 +53,8 @@ def client_delete(request, pk):
         except ProtectedError:
             messages.error(
                 request,
-                "This client has invoices, so it can't be deleted. "
-                "Delete those invoices or move them to another client first.",
+                "This client has invoices or quotes, so it can't be deleted. "
+                "Delete those or move them to another client first.",
             )
         return redirect("client_list")
     return render(request, "clients/client_confirm_delete.html", {"client": client})

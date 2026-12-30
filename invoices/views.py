@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import HttpResponse
@@ -10,16 +11,11 @@ from django.views.decorators.http import require_POST
 from accounts.models import get_profile
 from clients.models import Client
 
-from .forms import InvoiceForm, LineItemEditFormSet, LineItemFormSet
+from .emails import email_enabled, send_document
+from .forms import EmailDocumentForm, InvoiceForm, LineItemEditFormSet, LineItemFormSet
 from .models import Invoice
+from .numbering import generate_invoice_number
 from .pdf import build_invoice_pdf
-
-
-def generate_invoice_number(owner):
-    count = Invoice.objects.filter(owner=owner).count() + 1
-    while Invoice.objects.filter(owner=owner, number=f"INV-{count:04d}").exists():
-        count += 1
-    return f"INV-{count:04d}"
 
 
 def totals_by_currency(invoices):
@@ -80,7 +76,11 @@ def invoice_list(request):
 def invoice_detail(request, pk):
     queryset = Invoice.objects.select_related("client").prefetch_related("items")
     invoice = get_object_or_404(queryset, pk=pk, owner=request.user)
-    return render(request, "invoices/invoice_detail.html", {"invoice": invoice})
+    return render(
+        request,
+        "invoices/invoice_detail.html",
+        {"invoice": invoice, "email_enabled": email_enabled()},
+    )
 
 
 @login_required
@@ -164,3 +164,51 @@ def invoice_pdf(request, pk):
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="{invoice.number}.pdf"'
     return response
+
+
+@login_required
+def invoice_email(request, pk):
+    queryset = Invoice.objects.select_related("client", "owner").prefetch_related("items")
+    invoice = get_object_or_404(queryset, pk=pk, owner=request.user)
+    if not email_enabled():
+        messages.error(request, "Email isn't set up on this server.")
+        return redirect("invoice_detail", pk=invoice.pk)
+
+    if request.method == "POST":
+        form = EmailDocumentForm(request.POST)
+        if form.is_valid():
+            # Set before building the PDF so the client's copy doesn't say "Draft".
+            # It is only saved if the email goes out.
+            if invoice.status == Invoice.Status.DRAFT:
+                invoice.status = Invoice.Status.SENT
+            if send_document(invoice, build_invoice_pdf(invoice), form.cleaned_data):
+                invoice.save(update_fields=["status"])
+                messages.success(
+                    request, f"{invoice.number} emailed to {form.cleaned_data['to']}."
+                )
+                return redirect("invoice_detail", pk=invoice.pk)
+            messages.error(request, "The email couldn't be sent. Please try again.")
+    else:
+        sender = request.user.get_full_name() or request.user.username
+        form = EmailDocumentForm(
+            initial={
+                "to": invoice.client.email,
+                "subject": f"Invoice {invoice.number} from {sender}",
+                "message": (
+                    f"Hello {invoice.client.name},\n\n"
+                    f"Please find attached invoice {invoice.number} for "
+                    f"{invoice.currency} {invoice.total:,.2f}, "
+                    f"due on {invoice.due_date:%d %b %Y}.\n\n"
+                    f"Thank you,\n{sender}"
+                ),
+            }
+        )
+    return render(
+        request,
+        "documents/email_form.html",
+        {
+            "form": form,
+            "title": f"Email invoice {invoice.number}",
+            "cancel_url": invoice.get_absolute_url(),
+        },
+    )

@@ -25,6 +25,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("clients/", include("clients.urls")),
     path("invoices/", include("invoices.urls")),
+    path("quotes/", include("quotes.urls")),
     path("dashboard/", invoice_views.dashboard, name="dashboard"),
     path("", account_views.home, name="home"),
 ]

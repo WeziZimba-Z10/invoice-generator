@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Quotes{% endblock %}
+
+{% block content %}
+  <h1>Quotes</h1>
+  <p>
+    <a href="{% url 'quote_create' %}">New quote</a> |
+    <a href="{% url 'dashboard' %}">Dashboard</a>
+  </p>
+
+  <p>
+    Show:
+    <a href="{% url 'quote_list' %}">{% if not current_status %}<strong>All</strong>{% else %}All{% endif %}</a> |
+    <a href="{% url 'quote_list' %}?status=draft">{% if current_status == 'draft' %}<strong>Draft</strong>{% else %}Draft{% endif %}</a> |
+    <a href="{% url 'quote_list' %}?status=sent">{% if current_status == 'sent' %}<strong>Sent</strong>{% else %}Sent{% endif %}</a> |
+    <a href="{% url 'quote_list' %}?status=accepted">{% if current_status == 'accepted' %}<strong>Accepted</strong>{% else %}Accepted{% endif %}</a> |
+    <a href="{% url 'quote_list' %}?status=declined">{% if current_status == 'declined' %}<strong>Declined</strong>{% else %}Declined{% endif %}</a> |
+    <a href="{% url 'quote_list' %}?status=expired">{% if current_status == 'expired' %}<strong>Expired</strong>{% else %}Expired{% endif %}</a>
+  </p>
+
+  {% if quotes %}
+    <table>
+      <thead>
+        <tr>
+          <th>Number</th>
+          <th>Client</th>
+          <th>Issued</th>
+          <th>Expires</th>
+          <th>Status</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for quote in quotes %}
+          <tr>
+            <td><a href="{% url 'quote_detail' quote.pk %}">{{ quote.number }}</a></td>
+            <td>{{ quote.client.name }}</td>
+            <td>{{ quote.issue_date }}</td>
+            <td>{{ quote.expiry_date }}</td>
+            <td><span class="badge badge-{{ quote.status_label|lower }}">{{ quote.status_label }}</span></td>
+            <td>{{ quote.currency }} {{ quote.total|floatformat:2 }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No quotes to show.</p>
+  {% endif %}
+{% endblock %}

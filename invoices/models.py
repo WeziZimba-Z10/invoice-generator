@@ -3,12 +3,37 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
 
 from clients.models import Client
 from config.currencies import CURRENCY_CHOICES, DEFAULT_CURRENCY
 
 
-class Invoice(models.Model):
+class DocumentTotalsMixin:
+    """Totals for anything with a tax_rate and line items (invoices, quotes)."""
+
+    @property
+    def subtotal(self):
+        return sum((item.total for item in self.items.all()), Decimal("0.00"))
+
+    @property
+    def tax_amount(self):
+        return (self.subtotal * self.tax_rate / 100).quantize(Decimal("0.01"))
+
+    @property
+    def total(self):
+        return self.subtotal + self.tax_amount
+
+
+class LineTotalMixin:
+    """Line total for anything with a quantity and unit_price."""
+
+    @property
+    def total(self):
+        return (self.quantity * self.unit_price).quantize(Decimal("0.01"))
+
+
+class Invoice(DocumentTotalsMixin, models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         SENT = "sent", "Sent"
@@ -55,17 +80,8 @@ class Invoice(models.Model):
     def __str__(self):
         return f"Invoice {self.number}"
 
-    @property
-    def subtotal(self):
-        return sum((item.total for item in self.items.all()), Decimal("0.00"))
-
-    @property
-    def tax_amount(self):
-        return (self.subtotal * self.tax_rate / 100).quantize(Decimal("0.01"))
-
-    @property
-    def total(self):
-        return self.subtotal + self.tax_amount
+    def get_absolute_url(self):
+        return reverse("invoice_detail", args=[self.pk])
 
     @property
     def is_overdue(self):
@@ -78,7 +94,7 @@ class Invoice(models.Model):
         return self.get_status_display()
 
 
-class LineItem(models.Model):
+class LineItem(LineTotalMixin, models.Model):
     invoice = models.ForeignKey(
         Invoice,
         on_delete=models.CASCADE,
@@ -92,7 +108,3 @@ class LineItem(models.Model):
 
     def __str__(self):
         return self.description
-
-    @property
-    def total(self):
-        return (self.quantity * self.unit_price).quantize(Decimal("0.01"))
