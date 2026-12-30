@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Delete quote{% endblock %}
+
+{% block content %}
+  <h1>Delete quote</h1>
+  <p>
+    Are you sure you want to delete quote <strong>{{ quote.number }}</strong>
+    for {{ quote.client.name }}? This also deletes its line items.
+  </p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit">Yes, delete</button>
+    <a href="{% url 'quote_detail' quote.pk %}">Cancel</a>
+  </form>
+{% endblock %}

@@ -56,3 +56,12 @@ LineItemEditFormSet = inlineformset_factory(
     validate_min=True,
     can_delete=True,
 )
+
+class EmailDocumentForm(forms.Form):
+    to = forms.EmailField()
+    subject = forms.CharField(max_length=200)
+    message = forms.CharField(widget=forms.Textarea(attrs={"rows": 8}))
+
+    def clean_subject(self):
+        # Collapse whitespace: line breaks aren't allowed in email headers.
+        return " ".join(self.cleaned_data["subject"].split())

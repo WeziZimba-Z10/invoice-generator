@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quote.number }}{% endblock %}
+
+{% block content %}
+  <h1>Quote {{ quote.number }}</h1>
+  <p>
+    <a href="{% url 'quote_list' %}">Back to quotes</a> |
+    {% if not quote.is_converted %}<a href="{% url 'quote_update' quote.pk %}">Edit</a> |{% endif %}
+    <a href="{% url 'quote_pdf' quote.pk %}" target="_blank" rel="noopener">PDF</a> |
+    {% if email_enabled %}<a href="{% url 'quote_email' quote.pk %}">Email</a> |{% endif %}
+    <a href="{% url 'quote_delete' quote.pk %}">Delete</a>
+  </p>
+
+  {% if not quote.is_converted %}
+    <div>
+      {% if quote.can_convert %}
+        <form method="post" action="{% url 'quote_convert' quote.pk %}" style="display:inline">
+          {% csrf_token %}
+          <button type="submit">Convert to invoice</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'quote_set_status' quote.pk %}" style="display:inline">
+        {% csrf_token %}
+        {% if quote.status == 'draft' %}
+          <button type="submit" name="status" value="sent">Mark as sent</button>
+        {% elif quote.status == 'sent' %}
+          <button type="submit" name="status" value="accepted">Mark as accepted</button>
+          <button type="submit" name="status" value="declined">Mark as declined</button>
+        {% else %}
+          <button type="submit" name="status" value="sent">Reopen</button>
+        {% endif %}
+      </form>
+    </div>
+  {% endif %}
+
+  <p>
+    <strong>Client:</strong> {{ quote.client.name }}<br>
+    <strong>Issued:</strong> {{ quote.issue_date }}<br>
+    <strong>Expires:</strong> {{ quote.expiry_date }}<br>
+    <strong>Status:</strong> <span class="badge badge-{{ quote.status_label|lower }}">{{ quote.status_label }}</span>
+    {% if quote.invoice %}<br><strong>Invoice:</strong> <a href="{{ quote.invoice.get_absolute_url }}">{{ quote.invoice.number }}</a>{% endif %}
+  </p>
+
+  {% include "documents/items_table.html" with document=quote %}
+{% endblock %}

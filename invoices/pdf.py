@@ -17,6 +17,11 @@ def lines_to_html(lines):
 
 
 def build_invoice_pdf(invoice):
+    return build_document_pdf(invoice, "Invoice", "Due", invoice.due_date)
+
+
+def build_document_pdf(document, kind, end_label, end_date):
+    """Render an invoice or quote. end_label/end_date are its due or expiry date."""
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer,
@@ -25,28 +30,28 @@ def build_invoice_pdf(invoice):
         rightMargin=20 * mm,
         topMargin=20 * mm,
         bottomMargin=20 * mm,
-        title=f"Invoice {invoice.number}",
+        title=f"{kind} {document.number}",
     )
     styles = getSampleStyleSheet()
     normal = styles["Normal"]
     heading = ParagraphStyle("heading", parent=styles["Title"], alignment=0)
     story = []
 
-    story.append(Paragraph(f"Invoice {invoice.number}", heading))
+    story.append(Paragraph(f"{kind} {document.number}", heading))
     story.append(
         Paragraph(
-            f"Issued: {invoice.issue_date:%d %b %Y} &nbsp;&nbsp; "
-            f"Due: {invoice.due_date:%d %b %Y} &nbsp;&nbsp; "
-            f"Status: {escape(invoice.status_label)} &nbsp;&nbsp; "
-            f"Currency: {invoice.currency}",
+            f"Issued: {document.issue_date:%d %b %Y} &nbsp;&nbsp; "
+            f"{end_label}: {end_date:%d %b %Y} &nbsp;&nbsp; "
+            f"Status: {escape(document.status_label)} &nbsp;&nbsp; "
+            f"Currency: {document.currency}",
             normal,
         )
     )
     story.append(Spacer(1, 8 * mm))
 
-    owner = invoice.owner
+    owner = document.owner
     from_lines = [owner.get_full_name() or owner.username, owner.email]
-    client = invoice.client
+    client = document.client
     client_lines = [client.name, client.email, client.phone] + client.address.splitlines()
     parties = Table(
         [
@@ -62,7 +67,7 @@ def build_invoice_pdf(invoice):
     story.append(Spacer(1, 8 * mm))
 
     rows = [["Description", "Qty", "Unit price", "Amount"]]
-    for item in invoice.items.all():
+    for item in document.items.all():
         rows.append(
             [
                 Paragraph(escape(item.description), normal),
@@ -72,9 +77,9 @@ def build_invoice_pdf(invoice):
             ]
         )
     first_total_row = len(rows)
-    rows.append(["", "", "Subtotal", money(invoice.subtotal)])
-    rows.append(["", "", f"Tax ({invoice.tax_rate}%)", money(invoice.tax_amount)])
-    rows.append(["", "", f"Total ({invoice.currency})", money(invoice.total)])
+    rows.append(["", "", "Subtotal", money(document.subtotal)])
+    rows.append(["", "", f"Tax ({document.tax_rate}%)", money(document.tax_amount)])
+    rows.append(["", "", f"Total ({document.currency})", money(document.total)])
 
     table = Table(rows, colWidths=[90 * mm, 20 * mm, 30 * mm, 30 * mm])
     table.setStyle(
@@ -92,10 +97,10 @@ def build_invoice_pdf(invoice):
     )
     story.append(table)
 
-    if invoice.notes.strip():
+    if document.notes.strip():
         story.append(Spacer(1, 8 * mm))
         story.append(Paragraph("<b>Notes</b>", normal))
-        story.append(Paragraph(escape(invoice.notes).replace("\n", "<br/>"), normal))
+        story.append(Paragraph(escape(document.notes).replace("\n", "<br/>"), normal))
 
     doc.build(story)
     return buffer.getvalue()

@@ -1,0 +1,39 @@
+  <table>
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th>Quantity</th>
+        <th>Unit price ({{ document.currency }})</th>
+        <th>Amount ({{ document.currency }})</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in document.items.all %}
+        <tr>
+          <td>{{ item.description }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ item.unit_price }}</td>
+          <td>{{ item.total|floatformat:2 }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3">Subtotal</td>
+        <td>{{ document.subtotal|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td colspan="3">Tax ({{ document.tax_rate }}%)</td>
+        <td>{{ document.tax_amount|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td colspan="3"><strong>Total ({{ document.currency }})</strong></td>
+        <td><strong>{{ document.total|floatformat:2 }}</strong></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  {% if document.notes %}
+    <h2>Notes</h2>
+    <p>{{ document.notes|linebreaksbr }}</p>
+  {% endif %}
